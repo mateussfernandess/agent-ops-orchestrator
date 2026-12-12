@@ -59,9 +59,17 @@ def parse_workflow(data: dict[str, Any]) -> Workflow:
         if key not in data:
             raise WorkflowError(f"campo obrigatório ausente: {key}")
 
+    if not isinstance(data["agents"], dict):
+        raise WorkflowError("'agents' deve ser um mapeamento nome -> definição")
+    if not isinstance(data["steps"], list) or not data["steps"]:
+        raise WorkflowError("'steps' deve ser uma lista não vazia")
+
     agents: dict[str, Agent] = {}
     for name, spec in data["agents"].items():
-        tools = list(spec.get("allowed_tools", []))
+        spec = spec or {}  # "agente:" sem corpo no YAML vira None
+        if not isinstance(spec, dict):
+            raise WorkflowError(f"agente '{name}' deve ser um mapeamento")
+        tools = list(spec.get("allowed_tools") or [])
         for t in tools:
             if t not in REGISTRY:
                 raise WorkflowError(f"agente '{name}' referencia ferramenta desconhecida: {t}")
@@ -74,7 +82,12 @@ def parse_workflow(data: dict[str, Any]) -> Workflow:
 
     steps: list[Step] = []
     seen: set[str] = set()
-    for spec in data["steps"]:
+    for pos, spec in enumerate(data["steps"], start=1):
+        if not isinstance(spec, dict):
+            raise WorkflowError(f"passo #{pos} deve ser um mapeamento com 'id' e 'agent'")
+        missing = [k for k in ("id", "agent") if not spec.get(k)]
+        if missing:
+            raise WorkflowError(f"passo #{pos} sem campo(s) obrigatório(s): {', '.join(missing)}")
         sid = spec["id"]
         if sid in seen:
             raise WorkflowError(f"id de passo duplicado: {sid}")
