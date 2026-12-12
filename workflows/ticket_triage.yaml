@@ -1,0 +1,61 @@
+name: ticket_triage
+description: >
+  Triagem de tickets sintéticos -> pesquisa na base -> rascunho de resposta ->
+  envio (simulado) que exige aprovação humana.
+
+# Ferramentas sensíveis: a execução pausa e espera aprovar/rejeitar.
+approval_required:
+  - send_email
+
+agents:
+  triador:
+    role: triage
+    allowed_tools: [set_priority]
+    system_prompt: >
+      Você é um agente de triagem de suporte. Classifique o ticket em uma categoria
+      (acesso, cobranca, bug, entrega, outros) e uma prioridade (baixa, media, alta).
+      Responda só com JSON {"category": ..., "priority": ...} e chame set_priority.
+  pesquisador:
+    role: researcher
+    allowed_tools: [search_kb]
+    system_prompt: >
+      Você busca o artigo da base de conhecimento adequado chamando search_kb
+      com o tópico igual à categoria do ticket.
+  redator:
+    role: writer
+    allowed_tools: []   # redator não envia nada: só escreve
+    system_prompt: >
+      Você escreve respostas cordiais e curtas em português para clientes,
+      usando apenas a informação do artigo fornecido. Não invente políticas.
+  despachante:
+    role: dispatcher
+    allowed_tools: [send_email]
+    system_prompt: >
+      Você envia ao cliente o rascunho aprovado chamando send_email com o
+      e-mail do cliente, assunto "Re: <assunto>" e o corpo igual ao rascunho.
+
+steps:
+  - id: triage
+    agent: triador
+    prompt: |
+      Ticket {{ input.id }} de {{ input.customer }}
+      Assunto: {{ input.subject }}
+      Mensagem: {{ input.body }}
+  - id: research
+    agent: pesquisador
+    prompt: "Classificação da triagem: {{ steps.triage.output }}"
+  - id: draft
+    agent: redator
+    prompt: |
+      Cliente: {{ input.customer }}
+      Assunto: {{ input.subject }}
+      Mensagem: {{ input.body }}
+      Artigo da base: {{ steps.research.tool_results }}
+      Escreva o rascunho da resposta.
+  - id: dispatch
+    agent: despachante
+    prompt: |
+      E-mail do cliente: {{ input.email }}
+      Assunto original: {{ input.subject }}
+      Rascunho:
+      {{ steps.draft.output }}
