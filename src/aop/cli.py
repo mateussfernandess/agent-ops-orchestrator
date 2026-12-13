@@ -8,6 +8,8 @@ import os
 import sys
 from pathlib import Path
 
+import yaml
+
 from .orchestrator import Orchestrator
 from .providers import get_provider
 from .store import Store
@@ -43,11 +45,28 @@ def _summary(run: dict) -> str:
     return f"{run['id']}  status={run['status']}{extra}"
 
 
+def _read_jsonl(path: str) -> list[dict]:
+    """Lê o JSONL inteiro antes de iniciar qualquer execução: um erro na linha 5 não deixa
+    as linhas 1-4 executadas pela metade."""
+    payloads = []
+    for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{path}, linha {n}: JSON inválido ({exc.msg})") from None
+        if not isinstance(item, dict):
+            raise ValueError(f"{path}, linha {n}: cada linha deve ser um objeto JSON")
+        payloads.append(item)
+    return payloads
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     store = _store(args)
     orch = Orchestrator(store, get_provider(args.provider))
     if args.input:
-        payloads = [json.loads(line) for line in Path(args.input).read_text(encoding="utf-8").splitlines() if line.strip()]
+        payloads = _read_jsonl(args.input)
     else:
         payloads = generate_tickets(1)
     for p in payloads:
@@ -88,7 +107,11 @@ def cmd_approvals(args: argparse.Namespace) -> int:
         _print_table(rows, ["id", "run_id", "step_id", "agent", "tool", "status", "decided_by", "preview"])
         return 0
     if args.action == "show":
-        print(json.dumps(store.get_approval(args.approval_id), ensure_ascii=False, indent=2))
+        appr = store.get_approval(args.approval_id)
+        if appr is None:
+            print(f"aprovação não encontrada: {args.approval_id}", file=sys.stderr)
+            return 1
+        print(json.dumps(appr, ensure_ascii=False, indent=2))
         return 0
     orch = Orchestrator(store, get_provider(args.provider))
     try:
@@ -173,6 +196,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.fn(args)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        # arquivo inexistente, JSONL/YAML malformado, workflow inválido (WorkflowError é ValueError)
+        print(f"erro: {exc}", file=sys.stderr)
+        return 2
     finally:
         if getattr(args, "_store", None) is not None:
             args._store.close()

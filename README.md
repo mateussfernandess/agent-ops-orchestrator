@@ -135,7 +135,9 @@ aop log --export exports/decisoes.jsonl  # exporta em JSONL
 aop outbox                               # e-mails "enviados" (simulado, só no SQLite)
 ```
 
-Outras opções: `aop run [workflow.yaml] --input data/tickets.jsonl` executa um workflow para cada linha de um JSONL. Para gerar o arquivo: `python scripts/generate_tickets.py --n 20 --seed 7`.
+Outras opções: `aop run [workflow.yaml] --input data/tickets.jsonl` executa um workflow para cada linha de um JSONL. Para gerar o arquivo: `python scripts/generate_tickets.py --n 20 --seed 7`. O JSONL é validado inteiro antes da primeira execução: uma linha inválida gera `erro: ..., linha N: JSON inválido` e nada roda.
+
+Códigos de saída: `0` ok; `1` id inexistente (`runs show`, `approvals show`) ou aprovação que não está pendente; `2` erro de entrada (arquivo inexistente, JSONL/YAML malformado, workflow inválido).
 
 ### 🔑 Usando o Claude (opcional)
 
