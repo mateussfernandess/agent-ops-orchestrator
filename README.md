@@ -104,6 +104,7 @@ pytest
 
 # 5. demo: gera 7 tickets sintéticos e roda o workflow de exemplo
 aop --provider mock demo
+# equivalente, sem depender do script no PATH: python -m aop --provider mock demo
 ```
 
 Saída esperada (ids variam):
