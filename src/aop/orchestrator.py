@@ -9,7 +9,7 @@ from typing import Any
 
 from .providers import LLMProvider, get_provider
 from .store import Store
-from .tools import REGISTRY, execute_tool
+from .tools import REGISTRY, execute_tool, validate_args
 from .workflow import Workflow, load_workflow, render
 
 TERMINAL = {"completed", "rejected", "failed"}
@@ -103,6 +103,16 @@ class Orchestrator:
                                             "allowed_tools": agent.allowed_tools})
                     results.append({"tool": call["name"], "input": call["input"],
                                     "result": {"error": "negado pela política"}})
+                    pending.pop(0)
+                    continue
+                # Argumentos fora do schema: falha antes de pedir aprovação ou executar.
+                invalid = validate_args(REGISTRY[call["name"]], call["input"])
+                if invalid:
+                    result = {"error": "argumentos inválidos: " + "; ".join(invalid)}
+                    self.store.log(run_id, "tool_failed", step_id=step.id, agent=agent.name, tool=call["name"],
+                                   tool_input=call["input"], output=result,
+                                   details={"reason": "argumentos fora do input_schema", "errors": invalid})
+                    results.append({"tool": call["name"], "input": call["input"], "result": result})
                     pending.pop(0)
                     continue
                 if call["name"] in wf.approval_required and not call.get("approved_by"):
