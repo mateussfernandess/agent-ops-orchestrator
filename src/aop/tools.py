@@ -78,5 +78,34 @@ REGISTRY: dict[str, Tool] = {
 }
 
 
+_JSON_TYPES = {"string": str, "object": dict}
+
+
+def validate_args(tool: Tool, args: Any) -> list[str]:
+    """Confere `args` contra o `input_schema` da ferramenta (subconjunto de JSON Schema usado aqui:
+    `required`, `additionalProperties: false`, `type` string/object e `enum`).
+
+    O modelo pode gerar argumentos fora do schema; sem esta checagem, um `send_email` sem `to`
+    ia para a fila de aprovação e era "enviado" para um destinatário vazio.
+    """
+    if not isinstance(args, dict):
+        return [f"argumentos devem ser um objeto, recebido {type(args).__name__}"]
+    schema = tool.input_schema
+    props: dict[str, Any] = schema.get("properties", {})
+    errors = [f"campo obrigatório ausente: {k}" for k in schema.get("required", []) if k not in args]
+    if schema.get("additionalProperties") is False:
+        errors += [f"campo não permitido: {k}" for k in args if k not in props]
+    for key, value in args.items():
+        spec = props.get(key)
+        if not spec:
+            continue
+        expected = _JSON_TYPES.get(spec.get("type", ""))
+        if expected and not isinstance(value, expected):
+            errors.append(f"{key}: esperado {spec['type']}, recebido {type(value).__name__}")
+        elif "enum" in spec and value not in spec["enum"]:
+            errors.append(f"{key}: {value!r} fora de {spec['enum']}")
+    return errors
+
+
 def execute_tool(name: str, args: dict[str, Any], env: dict[str, Any]) -> dict[str, Any]:
     return REGISTRY[name].fn(args, env)

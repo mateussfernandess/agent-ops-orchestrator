@@ -10,6 +10,7 @@ Projeto de portfólio. Todos os dados são **sintéticos**, gerados por script. 
 
 - 🧩 **Workflows em YAML**: passos, agente responsável por cada passo, ferramentas permitidas por agente e quais ferramentas exigem aprovação.
 - 🛡️ **Política de ferramentas (allowlist por agente)**: se um agente tenta chamar uma ferramenta fora da lista dele, a chamada é **negada e registrada** (`tool_denied`).
+- 🧾 **Argumentos validados contra o schema da ferramenta**: campo obrigatório ausente, campo extra, tipo errado ou valor fora do `enum` geram `tool_failed` **antes** de pedir aprovação ou executar.
 - ✋ **Aprovação humana (human-in-the-loop)**: ferramentas marcadas em `approval_required` criam um item na fila e a execução **pausa** (`waiting_approval`). Aprovar retoma do ponto exato; rejeitar encerra sem executar.
 - 💾 **Estado persistido em SQLite**: dá para fechar o processo, aprovar horas depois em outro terminal e a execução continua.
 - 📜 **Log de decisões append-only**: qual agente, entrada (prompt), saída, ferramenta chamada, argumentos, quem aprovou e quando. Triggers do SQLite bloqueiam `UPDATE`/`DELETE`. Exporta em **JSONL**.
