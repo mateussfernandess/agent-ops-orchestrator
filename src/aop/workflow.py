@@ -50,6 +50,20 @@ def load_workflow(path: str | Path) -> Workflow:
     return parse_workflow(data)
 
 
+def _tool_list(value: Any, where: str) -> list[str]:
+    """Lê uma lista de nomes de ferramentas do YAML.
+
+    Campo vazio (`None`) vale como lista vazia. Texto solto (`send_email` em vez
+    de `[send_email]`) é recusado com mensagem clara: antes virava uma lista de
+    letras e o erro dizia "ferramenta desconhecida: s".
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(t, str) for t in value):
+        raise WorkflowError(f"{where} deve ser uma lista de nomes de ferramentas, ex.: [send_email]")
+    return list(value)
+
+
 def parse_workflow(data: dict[str, Any]) -> Workflow:
     from .tools import REGISTRY
 
@@ -69,7 +83,7 @@ def parse_workflow(data: dict[str, Any]) -> Workflow:
         spec = spec or {}  # "agente:" sem corpo no YAML vira None
         if not isinstance(spec, dict):
             raise WorkflowError(f"agente '{name}' deve ser um mapeamento")
-        tools = list(spec.get("allowed_tools") or [])
+        tools = _tool_list(spec.get("allowed_tools"), f"agente '{name}': allowed_tools")
         for t in tools:
             if t not in REGISTRY:
                 raise WorkflowError(f"agente '{name}' referencia ferramenta desconhecida: {t}")
@@ -96,7 +110,7 @@ def parse_workflow(data: dict[str, Any]) -> Workflow:
             raise WorkflowError(f"passo '{sid}' usa agente desconhecido: {spec['agent']}")
         steps.append(Step(id=sid, agent=spec["agent"], prompt=spec.get("prompt", "")))
 
-    approval = set(data.get("approval_required", []))
+    approval = set(_tool_list(data.get("approval_required"), "approval_required"))
     for t in approval:
         if t not in REGISTRY:
             raise WorkflowError(f"approval_required referencia ferramenta desconhecida: {t}")
