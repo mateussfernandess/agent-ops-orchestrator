@@ -148,6 +148,8 @@ aop --provider anthropic demo --n 2   # ou --provider auto
 
 O provedor Anthropic expõe ao modelo **apenas** as ferramentas da allowlist do agente, mas a política é aplicada de novo no orquestrador (defesa em profundidade). Recusas do modelo (`stop_reason == "refusal"`) são registradas no log, e o fallback de modelo no servidor fica ligado.
 
+Ao aprovar, a execução retoma com o **mesmo provedor com que começou** (`aop runs show` mostra o campo `provider`). Se o provedor do terminal for outro (ex.: run iniciado com o Claude e aprovado num terminal sem `ANTHROPIC_API_KEY`, onde `auto` vira `mock`), o `approve` sai com `erro: ... aprove com --provider anthropic` e a aprovação continua pendente. Rejeitar funciona com qualquer provedor.
+
 ---
 
 ## 🧪 Workflow de exemplo: triagem de tickets

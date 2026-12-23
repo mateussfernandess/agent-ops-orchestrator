@@ -45,6 +45,15 @@ class Orchestrator:
             raise ValueError(f"aprovação {approval_id} não está pendente")
         if not by.strip():
             raise ValueError("informe quem está decidindo (--by)")
+        if approve:
+            # Retomar com outro provedor misturaria respostas (ex.: run iniciado com o Claude e
+            # aprovado num terminal sem ANTHROPIC_API_KEY, onde `auto` vira mock). Recusa antes
+            # de gravar a decisão: a aprovação continua pendente.
+            current = self.provider_for().name
+            if current != run["provider"]:
+                raise ValueError(
+                    f"a execução {run['id']} foi iniciada com o provedor '{run['provider']}', mas a "
+                    f"retomada usaria '{current}'; aprove com --provider {run['provider']}")
 
         self.store.decide_approval(approval_id, "approved" if approve else "rejected", by, reason)
         wf = load_workflow(run["workflow_path"])
