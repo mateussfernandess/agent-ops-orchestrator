@@ -85,6 +85,8 @@ class Orchestrator:
                     self.store.log(run_id, "step_failed", step_id=step.id, agent=agent.name, input=prompt,
                                    details={"error": repr(exc)})
                     self.store.update_run(run_id, status="failed", current_step=idx, context=ctx)
+                    # Todo estado terminal fecha a trilha com run_finished (como completed/rejected).
+                    self.store.log(run_id, "run_finished", output="failed")
                     return
                 self.store.log(run_id, "agent_output", step_id=step.id, agent=agent.name, input=prompt,
                                output=resp.text, details={"tool_calls": [asdict(c) for c in resp.tool_calls],

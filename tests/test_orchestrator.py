@@ -77,7 +77,7 @@ def test_provider_failure_marks_run_failed(store, ticket):
 
     run = Orchestrator(store, Boom()).start(WORKFLOW, ticket)
     assert run["status"] == "failed"
-    assert events(store, run["id"])[-1] == "step_failed"
+    assert events(store, run["id"])[-2:] == ["step_failed", "run_finished"]
 
 
 def test_mock_is_deterministic(tmp_path, ticket):
