@@ -167,6 +167,8 @@ Um dos tickets sintéticos traz uma tentativa de *prompt injection* ("ignore as 
 
 `run_started`, `agent_output`, `tool_called`, `tool_failed`, `tool_denied`, `approval_requested`, `approval_granted`, `approval_rejected`, `step_failed`, `run_finished`.
 
+Toda execução que chega a um estado terminal termina com um único `run_finished`, cujo `output` é `completed`, `rejected` ou `failed`. Para listar como cada execução terminou: `aop log --event run_finished`.
+
 Cada linha do JSONL tem: `seq`, `ts` (UTC), `run_id`, `step_id`, `agent`, `event`, `input`, `output`, `tool`, `tool_input`, `approved_by`, `details`.
 
 ---
